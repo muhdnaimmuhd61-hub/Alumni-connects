@@ -1,0 +1,564 @@
+import { useState, useEffect, useRef } from "react";
+
+const WHATSAPP_LINK = "https://chat.whatsapp.com/EddE8QStG10Fyy0NiG1Zwp";
+
+const LOGO_SVG = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 220'><circle cx='100' cy='100' r='95' fill='%23c0392b' stroke='%2327ae60' stroke-width='12'/><circle cx='100' cy='100' r='80' fill='%23c0392b' stroke='%2327ae60' stroke-width='4'/><text x='100' y='85' text-anchor='middle' font-size='42' font-weight='900' fill='%2327ae60' font-family='Arial'>S</text><text x='100' y='118' text-anchor='middle' font-size='30' font-weight='900' fill='%23e8e8e8' font-family='Arial'>i</text><text x='130' y='140' text-anchor='middle' font-size='36' font-weight='900' fill='white' font-family='Arial'>S</text><text x='58' y='75' font-size='18' fill='%23c0392b'>%E2%98%85</text><text x='138' y='75' font-size='18' fill='%23c0392b'>%E2%98%85</text><text x='58' y='140' font-size='18' fill='%23c0392b'>%E2%98%85</text><text x='100' y='25' text-anchor='middle' font-size='9' fill='%2327ae60' font-weight='700' font-family='Arial' letter-spacing='2'>SA'ADAH INTERNATIONAL SCHOOL</text><rect x='30' y='185' width='140' height='22' rx='4' fill='white' stroke='%23ccc' stroke-width='1'/><text x='100' y='200' text-anchor='middle' font-size='8' fill='%23333' font-family='Arial' font-style='italic'>Learning and Character is our Pride</text></svg>`;
+
+const navItems = ["Home", "About", "Gallery", "Classmates", "Contact", "Alumni"];
+
+const initialUsers = [
+  { email: "naim@saadah.com", password: "admin123", name: "Muhd Naim Muhammad", phone: "+234 000 0000", bio: "Founder. FUTB Jigawa State.", address: "Babura, Jigawa State", avatar: "🎓", role: "Founder" }
+];
+
+const initialMessages = [
+  { id: 1, name: "Muhd Naim Muhammad", text: "Welcome everyone to our Sa'adah Alumni Portal! 🎉 Join our WhatsApp group too!", time: "09:00" }
+];
+
+const galleryPhotos = [
+  { id: 1, emoji: "🏫", label: "School Building" },
+  { id: 2, emoji: "📚", label: "Library Time" },
+  { id: 3, emoji: "🎨", label: "Art Class" },
+  { id: 4, emoji: "⚽", label: "Sports Day" },
+  { id: 5, emoji: "🎉", label: "Graduation 2022" },
+  { id: 6, emoji: "🌟", label: "Award Day" },
+];
+
+const colors = {
+  bg: "#1a3a0f", bg2: "#2d5216", card: "#3a6b1e",
+  accent: "#6dbf3e", gold: "#f9c74f", orange: "#f4845f",
+  text: "#f0f4e8", textDark: "#1a2e0f", brown: "#4a2e0a",
+  red: "#c0392b", green: "#27ae60"
+};
+
+// Floating particles for live background
+function LiveBackground() {
+  return (
+    <div style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 0, pointerEvents: "none" }}>
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, #0d2b05 0%, #1a3a0f 40%, #4a2e0a 100%)" }} />
+      {[...Array(18)].map((_, i) => (
+        <div key={i} style={{
+          position: "absolute",
+          width: `${8 + (i % 5) * 6}px`, height: `${8 + (i % 5) * 6}px`,
+          borderRadius: "50%",
+          background: i % 3 === 0 ? "rgba(109,191,62,0.18)" : i % 3 === 1 ? "rgba(249,199,79,0.13)" : "rgba(192,57,43,0.12)",
+          left: `${(i * 17 + 5) % 100}%`,
+          top: `${(i * 13 + 10) % 100}%`,
+          animation: `float${i % 3} ${6 + (i % 4) * 2}s ease-in-out infinite`,
+          animationDelay: `${i * 0.4}s`
+        }} />
+      ))}
+      <style>{`
+        @keyframes float0 { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-30px) scale(1.1)} }
+        @keyframes float1 { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-20px) rotate(180deg)} }
+        @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(15px,-25px)} }
+        @keyframes pulse { 0%,100%{opacity:0.7} 50%{opacity:1} }
+        @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+        @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        @keyframes starPulse { 0%,100%{transform:scale(1);opacity:0.8} 50%{transform:scale(1.3);opacity:1} }
+      `}</style>
+    </div>
+  );
+}
+
+function StarField() {
+  return (
+    <>
+      {[...Array(12)].map((_, i) => (
+        <span key={i} style={{
+          position: "absolute",
+          fontSize: `${10 + (i % 3) * 8}px`,
+          left: `${(i * 23 + 7) % 90}%`,
+          top: `${(i * 19 + 5) % 80}%`,
+          animation: `starPulse ${2 + (i % 3)}s ease-in-out infinite`,
+          animationDelay: `${i * 0.3}s`,
+          opacity: 0.6,
+          pointerEvents: "none"
+        }}>⭐</span>
+      ))}
+    </>
+  );
+}
+
+export default function App() {
+  const [page, setPage] = useState("auth");
+  const [authMode, setAuthMode] = useState("login");
+  const [currentUser, setCurrentUser] = useState(null);
+  const [activePage, setActivePage] = useState("Home");
+  const [users, setUsers] = useState(initialUsers);
+  const [messages, setMessages] = useState(initialMessages);
+  const [msgInput, setMsgInput] = useState("");
+  const [userPhotos, setUserPhotos] = useState({}); // email -> base64
+  const [regForm, setRegForm] = useState({ name: "", email: "", phone: "", address: "", bio: "", password: "" });
+  const [loginForm, setLoginForm] = useState({ email: "", password: "" });
+  const [regError, setRegError] = useState("");
+  const [loginError, setLoginError] = useState("");
+
+  // Load from storage on mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const u = await window.storage.get("users");
+        if (u) setUsers(JSON.parse(u.value));
+      } catch (_) {}
+      try {
+        const m = await window.storage.get("messages");
+        if (m) setMessages(JSON.parse(m.value));
+      } catch (_) {}
+      try {
+        const p = await window.storage.get("userPhotos");
+        if (p) setUserPhotos(JSON.parse(p.value));
+      } catch (_) {}
+    };
+    loadData();
+  }, []);
+
+  const saveUsers = async (u) => {
+    setUsers(u);
+    try { await window.storage.set("users", JSON.stringify(u)); } catch (_) {}
+  };
+  const saveMessages = async (m) => {
+    setMessages(m);
+    try { await window.storage.set("messages", JSON.stringify(m)); } catch (_) {}
+  };
+  const savePhotos = async (p) => {
+    setUserPhotos(p);
+    try { await window.storage.set("userPhotos", JSON.stringify(p)); } catch (_) {}
+  };
+
+  const handleRegister = () => {
+    if (!regForm.name || !regForm.email || !regForm.password || !regForm.phone || !regForm.address) {
+      setRegError("Please fill all required fields."); return;
+    }
+    if (users.find(u => u.email === regForm.email)) {
+      setRegError("Email already registered."); return;
+    }
+    const newUser = { ...regForm, role: "Alumni", avatar: "🧑‍🎓" };
+    saveUsers([...users, newUser]);
+    setCurrentUser(newUser);
+    setPage("dashboard");
+    setRegError("");
+  };
+
+  const handleLogin = () => {
+    const u = users.find(u => u.email === loginForm.email && u.password === loginForm.password);
+    if (!u) { setLoginError("Invalid email or password."); return; }
+    setCurrentUser(u);
+    setPage("dashboard");
+    setLoginError("");
+  };
+
+  const handleUpdateProfile = (updatedData) => {
+    const updated = users.map(u => u.email === currentUser.email ? { ...u, ...updatedData } : u);
+    saveUsers(updated);
+    setCurrentUser({ ...currentUser, ...updatedData });
+  };
+
+  const handlePhotoUpload = (email, base64) => {
+    const newPhotos = { ...userPhotos, [email]: base64 };
+    savePhotos(newPhotos);
+  };
+
+  const sendMessage = () => {
+    if (!msgInput.trim()) return;
+    const now = new Date();
+    const newMsgs = [...messages, {
+      id: Date.now(), name: currentUser?.name || "Guest",
+      text: msgInput, time: `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`
+    }];
+    saveMessages(newMsgs);
+    setMsgInput("");
+  };
+
+  if (page === "auth") {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: "'Segoe UI', sans-serif", padding: "20px", position: "relative" }}>
+        <LiveBackground />
+        <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: "420px" }}>
+          <div style={{ textAlign: "center", marginBottom: "20px" }}>
+            <img src={LOGO_SVG} alt="SIS Logo" style={{ width: "90px", height: "90px", borderRadius: "50%", border: `3px solid ${colors.gold}`, boxShadow: "0 0 20px rgba(249,199,79,0.4)" }} />
+            <h1 style={{ color: colors.gold, fontSize: "22px", margin: "10px 0 2px", fontWeight: 900, textShadow: "2px 2px 8px rgba(0,0,0,0.7)" }}>Sa'adah International School</h1>
+            <p style={{ color: colors.accent, fontSize: "13px", margin: 0 }}>Alumni Connect Portal • Est. 2011</p>
+            <p style={{ color: "#aaa", fontSize: "11px", margin: "4px 0 0" }}>Founded by Muhd Naim Muhammad</p>
+          </div>
+
+          <div style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(16px)", borderRadius: "20px", padding: "24px", border: `2px solid ${colors.green}` }}>
+            <div style={{ display: "flex", borderRadius: "10px", overflow: "hidden", marginBottom: "18px" }}>
+              {["login", "register"].map(m => (
+                <button key={m} onClick={() => { setAuthMode(m); setLoginError(""); setRegError(""); }}
+                  style={{ flex: 1, padding: "10px", background: authMode === m ? colors.gold : "rgba(255,255,255,0.08)", color: authMode === m ? colors.textDark : colors.text, border: "none", cursor: "pointer", fontWeight: 700, fontSize: "13px" }}>
+                  {m === "login" ? "🔑 Login" : "📝 Register"}
+                </button>
+              ))}
+            </div>
+
+            {authMode === "login" ? (
+              <div>
+                {[{ label: "📧 Email", key: "email", type: "email" }, { label: "🔒 Password", key: "password", type: "password" }].map(f => (
+                  <div key={f.key} style={{ marginBottom: "12px" }}>
+                    <label style={{ color: colors.accent, fontSize: "12px", display: "block", marginBottom: "4px" }}>{f.label}</label>
+                    <input type={f.type} value={loginForm[f.key]} onChange={e => setLoginForm({ ...loginForm, [f.key]: e.target.value })}
+                      onKeyDown={e => e.key === "Enter" && handleLogin()}
+                      style={{ width: "100%", padding: "10px", borderRadius: "8px", border: `1px solid ${colors.green}`, background: "rgba(255,255,255,0.08)", color: colors.text, fontSize: "14px", boxSizing: "border-box" }} />
+                  </div>
+                ))}
+                {loginError && <p style={{ color: "#ff6b6b", fontSize: "12px", margin: "0 0 10px" }}>⚠️ {loginError}</p>}
+                <button onClick={handleLogin} style={{ width: "100%", padding: "12px", background: `linear-gradient(135deg, ${colors.gold}, ${colors.orange})`, color: colors.textDark, border: "none", borderRadius: "10px", fontWeight: 800, fontSize: "15px", cursor: "pointer" }}>Login →</button>
+              </div>
+            ) : (
+              <div>
+                {[
+                  { label: "👤 Full Name *", key: "name", type: "text" },
+                  { label: "📧 Email *", key: "email", type: "email" },
+                  { label: "📞 Phone Number *", key: "phone", type: "tel" },
+                  { label: "📍 Address *", key: "address", type: "text" },
+                  { label: "✏️ Biography", key: "bio", type: "text" },
+                  { label: "🔒 Password *", key: "password", type: "password" },
+                ].map(f => (
+                  <div key={f.key} style={{ marginBottom: "10px" }}>
+                    <label style={{ color: colors.accent, fontSize: "11px", display: "block", marginBottom: "3px" }}>{f.label}</label>
+                    <input type={f.type} value={regForm[f.key]} onChange={e => setRegForm({ ...regForm, [f.key]: e.target.value })}
+                      style={{ width: "100%", padding: "9px", borderRadius: "8px", border: `1px solid ${colors.green}`, background: "rgba(255,255,255,0.08)", color: colors.text, fontSize: "13px", boxSizing: "border-box" }} />
+                  </div>
+                ))}
+                {regError && <p style={{ color: "#ff6b6b", fontSize: "12px", margin: "0 0 10px" }}>⚠️ {regError}</p>}
+                <button onClick={handleRegister} style={{ width: "100%", padding: "12px", background: `linear-gradient(135deg, ${colors.green}, #1a5c0a)`, color: "#fff", border: "none", borderRadius: "10px", fontWeight: 800, fontSize: "15px", cursor: "pointer" }}>Register & Join 🎉</button>
+              </div>
+            )}
+
+            <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginTop: "14px", background: "#25D366", color: "#fff", borderRadius: "10px", padding: "10px", textDecoration: "none", fontWeight: 700, fontSize: "13px" }}>
+              <span style={{ fontSize: "20px" }}>💬</span> Join WhatsApp Group
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const renderPage = () => {
+    switch (activePage) {
+      case "Home": return <HomePage colors={colors} currentUser={currentUser} setActivePage={setActivePage} userPhotos={userPhotos} />;
+      case "About": return <AboutPage colors={colors} />;
+      case "Gallery": return <GalleryPage colors={colors} photos={galleryPhotos} userPhotos={userPhotos} users={users} currentUser={currentUser} onPhotoUpload={handlePhotoUpload} />;
+      case "Classmates": return <ClassmatesPage colors={colors} users={users} userPhotos={userPhotos} currentUser={currentUser} onUpdateProfile={handleUpdateProfile} />;
+      case "Contact": return <ContactPage colors={colors} messages={messages} msgInput={msgInput} setMsgInput={setMsgInput} sendMessage={sendMessage} />;
+      case "Alumni": return <AlumniPage colors={colors} users={users} userPhotos={userPhotos} />;
+      default: return null;
+    }
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", fontFamily: "'Segoe UI', sans-serif", color: colors.text, position: "relative" }}>
+      <LiveBackground />
+      <nav style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(14px)", padding: "0 14px", position: "sticky", top: 0, zIndex: 100, borderBottom: `2px solid ${colors.green}` }}>
+        <div style={{ maxWidth: "1100px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: "54px", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+            <img src={LOGO_SVG} alt="Logo" style={{ width: "38px", height: "38px", borderRadius: "50%", border: `2px solid ${colors.gold}` }} />
+            <span style={{ color: colors.gold, fontWeight: 900, fontSize: "13px", lineHeight: "1.2" }}>Sa'adah<br /><span style={{ fontSize: "10px", color: colors.accent, fontWeight: 500 }}>Int'l School</span></span>
+          </div>
+          <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center" }}>
+            {navItems.map(n => (
+              <button key={n} onClick={() => setActivePage(n)}
+                style={{ padding: "5px 9px", background: activePage === n ? colors.gold : "rgba(255,255,255,0.07)", color: activePage === n ? colors.textDark : colors.text, border: activePage === n ? "none" : `1px solid rgba(109,191,62,0.3)`, borderRadius: "16px", cursor: "pointer", fontWeight: 700, fontSize: "11px" }}>
+                {n}
+              </button>
+            ))}
+            <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" style={{ padding: "5px 9px", background: "#25D366", color: "#fff", borderRadius: "16px", textDecoration: "none", fontWeight: 700, fontSize: "11px" }}>💬 WA</a>
+            <button onClick={() => { setCurrentUser(null); setPage("auth"); }} style={{ padding: "5px 9px", background: "#c0392b", color: "#fff", border: "none", borderRadius: "16px", cursor: "pointer", fontWeight: 700, fontSize: "11px" }}>Exit</button>
+          </div>
+        </div>
+      </nav>
+      <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "18px 14px", position: "relative", zIndex: 1 }}>
+        {renderPage()}
+      </div>
+    </div>
+  );
+}
+
+// ---- HOME PAGE ----
+function HomePage({ colors, currentUser, setActivePage, userPhotos }) {
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTick(x => x + 1), 60); return () => clearInterval(t); }, []);
+
+  return (
+    <div>
+      {/* HERO */}
+      <div style={{ position: "relative", textAlign: "center", padding: "36px 20px 32px", background: "rgba(0,0,0,0.45)", borderRadius: "24px", marginBottom: "22px", border: `2px solid ${colors.green}`, overflow: "hidden", minHeight: "280px" }}>
+        <StarField />
+        {/* Animated ring */}
+        <div style={{ position: "absolute", top: "50%", left: "50%", width: "260px", height: "260px", transform: "translate(-50%,-50%)", borderRadius: "50%", border: `2px solid rgba(109,191,62,0.15)`, animation: "spin 20s linear infinite", pointerEvents: "none" }} />
+        <div style={{ position: "relative", zIndex: 2 }}>
+          <img src={`data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 220'><circle cx='100' cy='100' r='95' fill='%23c0392b' stroke='%2327ae60' stroke-width='12'/><circle cx='100' cy='100' r='80' fill='%23c0392b' stroke='%2327ae60' stroke-width='4'/><text x='100' y='85' text-anchor='middle' font-size='42' font-weight='900' fill='%2327ae60' font-family='Arial'>S</text><text x='100' y='118' text-anchor='middle' font-size='30' font-weight='900' fill='%23e8e8e8' font-family='Arial'>i</text><text x='130' y='140' text-anchor='middle' font-size='36' font-weight='900' fill='white' font-family='Arial'>S</text><text x='58' y='75' font-size='18' fill='%23c0392b'>%E2%98%85</text><text x='138' y='75' font-size='18' fill='%23c0392b'>%E2%98%85</text><text x='58' y='140' font-size='18' fill='%23c0392b'>%E2%98%85</text><rect x='30' y='185' width='140' height='22' rx='4' fill='white' stroke='%23ccc' stroke-width='1'/><text x='100' y='200' text-anchor='middle' font-size='8' fill='%23333' font-family='Arial' font-style='italic'>Learning and Character is our Pride</text></svg>`}
+            alt="SIS Logo"
+            style={{ width: "100px", height: "110px", borderRadius: "50%", border: `4px solid ${colors.gold}`, boxShadow: `0 0 30px rgba(249,199,79,0.5)`, marginBottom: "12px" }} />
+          <h1 style={{ color: colors.gold, fontSize: "24px", margin: "0 0 4px", fontWeight: 900, textShadow: "2px 2px 8px rgba(0,0,0,0.8)" }}>
+            🌟 Welcome to Sa'adah International School
+          </h1>
+          <h2 style={{ color: colors.accent, fontSize: "16px", margin: "0 0 6px", fontWeight: 700 }}>Alumni Connect Portal</h2>
+          <p style={{ color: "#d4edda", fontSize: "13px", margin: "0 0 4px", fontStyle: "italic" }}>"Learning and Character is our Pride"</p>
+          <p style={{ color: colors.gold, fontSize: "12px", margin: "0 0 16px", opacity: 0.85 }}>Since 2011 • Babura, Jigawa State, Nigeria</p>
+          {currentUser && (
+            <div style={{ display: "inline-block", background: `linear-gradient(135deg, ${colors.gold}, ${colors.orange})`, color: colors.textDark, borderRadius: "30px", padding: "8px 20px", fontWeight: 800, fontSize: "14px" }}>
+              👋 Welcome back, {currentUser.name.split(" ")[0]}!
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* WhatsApp banner */}
+      <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer"
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", background: "linear-gradient(135deg, #128C7E, #25D366)", borderRadius: "14px", padding: "14px 20px", textDecoration: "none", marginBottom: "20px", boxShadow: "0 4px 20px rgba(37,211,102,0.3)" }}>
+        <span style={{ fontSize: "28px" }}>💬</span>
+        <div style={{ textAlign: "left" }}>
+          <div style={{ color: "#fff", fontWeight: 800, fontSize: "15px" }}>Join Our WhatsApp Group</div>
+          <div style={{ color: "rgba(255,255,255,0.8)", fontSize: "12px" }}>Connect with Sa'adah Alumni on WhatsApp</div>
+        </div>
+        <span style={{ color: "#fff", fontSize: "22px", marginLeft: "auto" }}>→</span>
+      </a>
+
+      {/* Quick nav */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "12px" }}>
+        {[
+          { emoji: "👥", label: "Classmates", page: "Classmates", color: "#6dbf3e" },
+          { emoji: "🖼️", label: "Gallery", page: "Gallery", color: "#f9c74f" },
+          { emoji: "💬", label: "Message Board", page: "Contact", color: "#f4845f" },
+          { emoji: "🎓", label: "Alumni", page: "Alumni", color: "#a78bfa" },
+          { emoji: "ℹ️", label: "About School", page: "About", color: "#38bdf8" },
+        ].map(item => (
+          <button key={item.label} onClick={() => setActivePage(item.page)}
+            style={{ background: "rgba(0,0,0,0.35)", border: `2px solid ${item.color}`, borderRadius: "16px", padding: "18px 8px", cursor: "pointer", textAlign: "center" }}
+            onMouseOver={e => { e.currentTarget.style.background = `${item.color}22`; e.currentTarget.style.transform = "scale(1.05)"; }}
+            onMouseOut={e => { e.currentTarget.style.background = "rgba(0,0,0,0.35)"; e.currentTarget.style.transform = "scale(1)"; }}>
+            <div style={{ fontSize: "32px" }}>{item.emoji}</div>
+            <div style={{ color: item.color, fontWeight: 700, fontSize: "12px", marginTop: "6px" }}>{item.label}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---- ABOUT PAGE ----
+function AboutPage({ colors }) {
+  return (
+    <div>
+      <h2 style={{ color: colors.gold, fontSize: "22px", marginBottom: "18px", textAlign: "center" }}>🏫 About Sa'adah International School</h2>
+      <div style={{ display: "grid", gap: "14px" }}>
+        {[
+          { icon: "🌟", title: "Our Vision", text: "To nurture bright, creative, and responsible young minds with world-class education rooted in values and excellence." },
+          { icon: "🎯", title: "Our Mission", text: "Providing quality education in a safe, fun, and inclusive environment where every child can thrive and discover their potential." },
+          { icon: "📅", title: "Established", text: "Sa'adah International School has been shaping young minds since 2011, building a legacy of learning and character in Jigawa State." },
+          { icon: "📍", title: "Address", text: "Sa'adah International School, Babura, Jigawa State, Nigeria." },
+          { icon: "👨‍🎓", title: "Founder — Muhd Naim Muhammad", text: "Federal University of Technology Babura (FUTB), Jigawa State. A visionary dedicated to connecting alumni and preserving school memories." },
+          { icon: "🤝", title: "Alumni Connect", text: "Our alumni network spans across Nigeria and beyond. This portal helps former students stay connected, share achievements, and inspire future generations." },
+          { icon: "💬", title: "WhatsApp Community", text: "Join our active WhatsApp group to stay in touch with fellow alumni. Click the button below to join!" },
+        ].map(item => (
+          <div key={item.title} style={{ background: "rgba(0,0,0,0.35)", borderRadius: "14px", padding: "16px 18px", border: `1px solid ${colors.green}`, display: "flex", gap: "12px" }}>
+            <span style={{ fontSize: "28px", flexShrink: 0 }}>{item.icon}</span>
+            <div>
+              <h3 style={{ color: colors.gold, margin: "0 0 4px", fontSize: "14px" }}>{item.title}</h3>
+              <p style={{ color: colors.text, opacity: 0.9, margin: 0, fontSize: "13px", lineHeight: "1.5" }}>{item.text}</p>
+            </div>
+          </div>
+        ))}
+        <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "#25D366", color: "#fff", borderRadius: "12px", padding: "12px", textDecoration: "none", fontWeight: 700, fontSize: "14px" }}>
+          💬 Join WhatsApp Group
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// ---- GALLERY PAGE ----
+function GalleryPage({ colors, photos, userPhotos, users, currentUser, onPhotoUpload }) {
+  const fileRef = useRef();
+
+  const handleFile = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => onPhotoUpload(currentUser.email, reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div>
+      <h2 style={{ color: colors.gold, fontSize: "22px", marginBottom: "6px", textAlign: "center" }}>🖼️ Class Gallery</h2>
+      <p style={{ color: colors.accent, textAlign: "center", marginBottom: "16px", fontSize: "13px" }}>Cherished moments from Sa'adah International School since 2011 💚</p>
+
+      {/* Upload own photo */}
+      <div style={{ background: "rgba(0,0,0,0.4)", borderRadius: "14px", padding: "14px 16px", border: `1px dashed ${colors.accent}`, marginBottom: "18px", textAlign: "center" }}>
+        <p style={{ color: colors.accent, margin: "0 0 10px", fontSize: "13px" }}>📸 Upload your personal class photo (only you can change it)</p>
+        {userPhotos[currentUser?.email] && (
+          <img src={userPhotos[currentUser.email]} alt="My photo" style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", border: `3px solid ${colors.gold}`, marginBottom: "10px" }} />
+        )}
+        <br />
+        <button onClick={() => fileRef.current.click()} style={{ background: `linear-gradient(135deg, ${colors.green}, #1a5c0a)`, color: "#fff", border: "none", borderRadius: "10px", padding: "8px 18px", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}>
+          {userPhotos[currentUser?.email] ? "Change My Photo" : "Upload My Photo"} 📷
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFile} />
+      </div>
+
+      {/* Alumni Photos */}
+      <h3 style={{ color: colors.accent, fontSize: "14px", marginBottom: "12px" }}>👥 Alumni Photos</h3>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))", gap: "10px", marginBottom: "20px" }}>
+        {users.filter(u => userPhotos[u.email]).map(u => (
+          <div key={u.email} style={{ textAlign: "center" }}>
+            <img src={userPhotos[u.email]} alt={u.name} style={{ width: "72px", height: "72px", borderRadius: "50%", objectFit: "cover", border: `2px solid ${colors.gold}` }} />
+            <div style={{ color: colors.text, fontSize: "10px", marginTop: "4px", fontWeight: 600 }}>{u.name.split(" ")[0]}</div>
+          </div>
+        ))}
+        {users.filter(u => userPhotos[u.email]).length === 0 && (
+          <p style={{ color: "#888", fontSize: "12px", gridColumn: "1/-1" }}>No alumni photos uploaded yet. Be the first! 📸</p>
+        )}
+      </div>
+
+      {/* School Gallery */}
+      <h3 style={{ color: colors.accent, fontSize: "14px", marginBottom: "12px" }}>🏫 School Memories</h3>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "12px" }}>
+        {photos.map(p => (
+          <div key={p.id} style={{ background: "rgba(0,0,0,0.35)", borderRadius: "14px", padding: "24px 8px", textAlign: "center", border: `2px solid ${colors.green}` }}>
+            <div style={{ fontSize: "44px" }}>{p.emoji}</div>
+            <div style={{ color: colors.text, fontWeight: 600, fontSize: "12px", marginTop: "8px" }}>{p.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---- CLASSMATES PAGE ----
+function ClassmatesPage({ colors, users, userPhotos, currentUser, onUpdateProfile }) {
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ phone: currentUser?.phone || "", address: currentUser?.address || "", bio: currentUser?.bio || "" });
+
+  const filtered = users.filter(u => u.name.toLowerCase().includes(search.toLowerCase()));
+
+  const saveEdit = () => {
+    onUpdateProfile(editForm);
+    setEditing(false);
+  };
+
+  return (
+    <div>
+      <h2 style={{ color: colors.gold, fontSize: "22px", marginBottom: "14px", textAlign: "center" }}>👥 Our Classmates</h2>
+
+      {/* My profile edit */}
+      <div style={{ background: "rgba(249,199,79,0.1)", border: `1px solid ${colors.gold}`, borderRadius: "14px", padding: "14px 16px", marginBottom: "16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+          <span style={{ color: colors.gold, fontWeight: 700, fontSize: "13px" }}>✏️ My Profile (only you can edit this)</span>
+          <button onClick={() => setEditing(!editing)} style={{ background: editing ? "#c0392b" : colors.green, color: "#fff", border: "none", borderRadius: "8px", padding: "4px 12px", cursor: "pointer", fontWeight: 700, fontSize: "12px" }}>
+            {editing ? "Cancel" : "Edit"}
+          </button>
+        </div>
+        {editing ? (
+          <div>
+            {[{ label: "📞 Phone", key: "phone" }, { label: "📍 Address", key: "address" }, { label: "✏️ Bio", key: "bio" }].map(f => (
+              <div key={f.key} style={{ marginBottom: "8px" }}>
+                <label style={{ color: colors.accent, fontSize: "11px", display: "block", marginBottom: "2px" }}>{f.label}</label>
+                <input value={editForm[f.key]} onChange={e => setEditForm({ ...editForm, [f.key]: e.target.value })}
+                  style={{ width: "100%", padding: "7px", borderRadius: "7px", border: `1px solid ${colors.green}`, background: "rgba(255,255,255,0.1)", color: colors.text, fontSize: "12px", boxSizing: "border-box" }} />
+              </div>
+            ))}
+            <button onClick={saveEdit} style={{ background: colors.gold, color: colors.textDark, border: "none", borderRadius: "8px", padding: "7px 16px", cursor: "pointer", fontWeight: 800, fontSize: "13px" }}>Save Changes ✅</button>
+          </div>
+        ) : (
+          <p style={{ color: colors.text, fontSize: "12px", margin: 0, opacity: 0.85 }}>📞 {currentUser?.phone} • 📍 {currentUser?.address}</p>
+        )}
+      </div>
+
+      <input value={search} onChange={e => setSearch(e.target.value)} placeholder="🔍 Search classmates..."
+        style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", border: `1px solid ${colors.green}`, background: "rgba(0,0,0,0.3)", color: colors.text, fontSize: "13px", marginBottom: "14px", boxSizing: "border-box" }} />
+
+      <div style={{ display: "grid", gap: "12px" }}>
+        {filtered.map(u => (
+          <div key={u.email} style={{ background: "rgba(0,0,0,0.4)", borderRadius: "14px", padding: "14px 16px", border: `1px solid ${u.email === currentUser?.email ? colors.gold : colors.green}`, display: "flex", alignItems: "center", gap: "12px" }}>
+            {userPhotos[u.email]
+              ? <img src={userPhotos[u.email]} alt={u.name} style={{ width: "52px", height: "52px", borderRadius: "50%", objectFit: "cover", border: `2px solid ${colors.gold}`, flexShrink: 0 }} />
+              : <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "rgba(109,191,62,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px", flexShrink: 0, border: `2px solid ${colors.green}` }}>{u.avatar || "🧑‍🎓"}</div>
+            }
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: colors.gold, fontWeight: 800, fontSize: "14px" }}>{u.name} {u.email === currentUser?.email && <span style={{ fontSize: "11px", color: colors.accent }}>(You)</span>}</div>
+              <div style={{ color: colors.accent, fontSize: "11px" }}>{u.role || "Alumni"} • 📞 {u.phone}</div>
+              <div style={{ color: "#888", fontSize: "11px" }}>📍 {u.address}</div>
+              {u.bio && <div style={{ color: colors.text, opacity: 0.8, fontSize: "12px", marginTop: "3px" }}>{u.bio}</div>}
+            </div>
+          </div>
+        ))}
+        {filtered.length === 0 && <p style={{ color: colors.accent, textAlign: "center" }}>No classmates found 😕</p>}
+      </div>
+    </div>
+  );
+}
+
+// ---- CONTACT/MESSAGE BOARD ----
+function ContactPage({ colors, messages, msgInput, setMsgInput, sendMessage }) {
+  const endRef = useRef();
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  return (
+    <div>
+      <h2 style={{ color: colors.gold, fontSize: "22px", marginBottom: "14px", textAlign: "center" }}>💬 Message Board</h2>
+      <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer"
+        style={{ display: "flex", alignItems: "center", gap: "8px", background: "#25D366", color: "#fff", borderRadius: "10px", padding: "10px 14px", textDecoration: "none", fontWeight: 700, fontSize: "13px", marginBottom: "14px" }}>
+        <span style={{ fontSize: "20px" }}>💬</span> Continue the conversation on WhatsApp →
+      </a>
+      <div style={{ background: "rgba(0,0,0,0.4)", borderRadius: "16px", padding: "14px", minHeight: "260px", maxHeight: "360px", overflowY: "auto", marginBottom: "12px", border: `1px solid ${colors.green}` }}>
+        {messages.map(m => (
+          <div key={m.id} style={{ marginBottom: "10px", display: "flex", gap: "8px" }}>
+            <span style={{ fontSize: "22px" }}>🧑‍🎓</span>
+            <div>
+              <div style={{ color: colors.gold, fontWeight: 700, fontSize: "12px" }}>{m.name} <span style={{ color: colors.accent, fontWeight: 400, fontSize: "10px" }}>{m.time}</span></div>
+              <div style={{ color: colors.text, fontSize: "13px", background: "rgba(255,255,255,0.08)", padding: "7px 11px", borderRadius: "10px", marginTop: "3px" }}>{m.text}</div>
+            </div>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <input value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendMessage()} placeholder="Write a message..."
+          style={{ flex: 1, padding: "10px 13px", borderRadius: "10px", border: `1px solid ${colors.green}`, background: "rgba(0,0,0,0.35)", color: colors.text, fontSize: "13px" }} />
+        <button onClick={sendMessage} style={{ padding: "10px 16px", background: `linear-gradient(135deg, ${colors.gold}, ${colors.orange})`, color: colors.textDark, border: "none", borderRadius: "10px", fontWeight: 800, cursor: "pointer", fontSize: "13px" }}>Send 🚀</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- ALUMNI PAGE ----
+function AlumniPage({ colors, users, userPhotos }) {
+  return (
+    <div>
+      <h2 style={{ color: colors.gold, fontSize: "22px", marginBottom: "8px", textAlign: "center" }}>🎓 Alumni Connect</h2>
+      <p style={{ color: colors.accent, textAlign: "center", fontSize: "13px", marginBottom: "16px" }}>Sa'adah International School Graduates • Since 2011 🌍</p>
+
+      <div style={{ background: "rgba(249,199,79,0.1)", borderRadius: "16px", padding: "18px", border: `2px solid ${colors.gold}`, marginBottom: "16px", textAlign: "center" }}>
+        <img src={`data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 220'><circle cx='100' cy='100' r='95' fill='%23c0392b' stroke='%2327ae60' stroke-width='12'/><circle cx='100' cy='100' r='80' fill='%23c0392b' stroke='%2327ae60' stroke-width='4'/><text x='100' y='85' text-anchor='middle' font-size='42' font-weight='900' fill='%2327ae60' font-family='Arial'>S</text><text x='100' y='118' text-anchor='middle' font-size='30' font-weight='900' fill='%23e8e8e8' font-family='Arial'>i</text><text x='130' y='140' text-anchor='middle' font-size='36' font-weight='900' fill='white' font-family='Arial'>S</text><rect x='30' y='185' width='140' height='22' rx='4' fill='white'/><text x='100' y='200' text-anchor='middle' font-size='8' fill='%23333' font-family='Arial' font-style='italic'>Learning and Character is our Pride</text></svg>`}
+          alt="Logo" style={{ width: "70px", height: "77px", borderRadius: "50%", border: `3px solid ${colors.gold}`, marginBottom: "10px" }} />
+        <h3 style={{ color: colors.gold, margin: "0 0 4px" }}>Muhd Naim Muhammad</h3>
+        <p style={{ color: colors.accent, fontSize: "12px", margin: "0 0 4px" }}>Founder & Alumni Portal Creator</p>
+        <p style={{ color: colors.text, opacity: 0.85, fontSize: "12px", margin: 0 }}>Federal University of Technology Babura (FUTB), Jigawa State</p>
+      </div>
+
+      <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer"
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", background: "#25D366", color: "#fff", borderRadius: "12px", padding: "12px", textDecoration: "none", fontWeight: 700, fontSize: "14px", marginBottom: "16px" }}>
+        💬 Join Alumni WhatsApp Group
+      </a>
+
+      <div style={{ display: "grid", gap: "10px" }}>
+        {users.map(u => (
+          <div key={u.email} style={{ background: "rgba(0,0,0,0.4)", borderRadius: "12px", padding: "12px 14px", border: `1px solid #a78bfa`, display: "flex", gap: "10px", alignItems: "center" }}>
+            {userPhotos[u.email]
+              ? <img src={userPhotos[u.email]} alt={u.name} style={{ width: "46px", height: "46px", borderRadius: "50%", objectFit: "cover", border: "2px solid #a78bfa", flexShrink: 0 }} />
+              : <span style={{ fontSize: "28px" }}>{u.avatar || "🧑‍🎓"}</span>
+            }
+            <div>
+              <div style={{ color: colors.gold, fontWeight: 700, fontSize: "14px" }}>{u.name}</div>
+              <div style={{ color: "#a78bfa", fontSize: "11px" }}>{u.role || "Alumni"}</div>
+              {u.bio && <div style={{ color: colors.text, opacity: 0.75, fontSize: "12px" }}>{u.bio}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
